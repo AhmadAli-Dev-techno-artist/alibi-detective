@@ -1,0 +1,14 @@
+.env
+.env.*
+.git/
+.gitignore
+.dockerignore
+.agents/
+GEMINI.md
+README.md
+__pycache__/
+*.pyc
+*.log
+.venv/
+node_modules/
+dist/

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALIBI — AI Detective Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Command Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">FILE // ALIBI</div>
+        <div>
+          <h1>ALIBI <span class="brand-sub">AI Detective Agent</span></h1>
+          <p class="brand-tagline">Plan first · Cite evidence · Catch contradictions · Admit unknowns</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <span id="api-status-pill" class="status-pill">Checking AI...</span>
+        <select id="case-select" class="case-select" aria-label="Select mystery case"></select>
+        <button id="btn-new-case" class="btn btn-amber" type="button">+ Generate AI Case</button>
+        <button id="btn-partner-brief" class="btn btn-secondary" type="button">AI Partner Brief</button>
+        <button id="btn-accuse" class="btn btn-crimson" type="button">Make Accusation</button>
+      </div>
+    </header>
+
+    <!-- Case Briefing Banner -->
+    <section class="case-banner" id="case-banner">
+      <div class="case-banner-main">
+        <div class="case-meta-row">
+          <span id="case-genre-tag" class="mono-tag">NOIR</span>
+          <span id="case-location-tag" class="mono-tag muted">LOCATION</span>
+          <span id="case-time-tag" class="mono-tag muted">INCIDENT --:--</span>
+        </div>
+        <h2 id="case-title">Loading Case...</h2>
+        <p id="case-summary" class="case-summary"></p>
+      </div>
+      <div class="case-stats">
+        <div class="stat-box">
+          <span class="stat-label">Clues</span>
+          <span id="stat-clues" class="stat-value">0/0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Contradictions</span>
+          <span id="stat-contradictions" class="stat-value crimson-text">0</span>
+        </div>
+        <button id="btn-reset-case" class="btn btn-ghost btn-sm" type="button">Reset Case</button>
+      </div>
+    </section>
+
+    <!-- 3-Column Detective Desk -->
+    <main class="desk-grid">
+      <!-- Left: Suspects -->
+      <aside class="panel suspects-panel">
+        <div class="panel-header">
+          <h3>Suspects &amp; Alibis</h3>
+          <span class="panel-hint">Select to interrogate</span>
+        </div>
+        <div id="suspects-list" class="suspects-list"></div>
+      </aside>
+
+      <!-- Center: Interrogation Room -->
+      <section class="panel interrogation-panel">
+        <div class="panel-header interrogation-header">
+          <div class="active-suspect-info">
+            <div id="active-avatar" class="avatar-circle">--</div>
+            <div>
+              <h3 id="active-suspect-name">Select a Suspect</h3>
+              <p id="active-suspect-role" class="suspect-role-sub">Choose someone from the left dossier</p>
+            </div>
+          </div>
+          <div class="suspect-telemetry">
+            <span id="active-demeanor" class="demeanor-pill">Guarded</span>
+            <span id="active-suspicion" class="mono-tag">Suspicion: 25%</span>
+          </div>
+        </div>
+
+        <div id="active-alibi-quote" class="alibi-callout">
+          <strong>Claimed Alibi:</strong> <span id="active-alibi-text">—</span>
+        </div>
+
+        <div id="transcript-feed" class="transcript-feed"></div>
+
+        <!-- Quick Prompts -->
+        <div id="quick-prompts" class="quick-prompts"></div>
+
+        <!-- Interrogation / Call-Out Tabs -->
+        <div class="composer-box">
+          <div class="composer-tabs">
+            <button id="tab-ask" class="composer-tab active" type="button">Interrogate Suspect</button>
+            <button id="tab-callout" class="composer-tab" type="button">Call Out a Lie!</button>
+          </div>
+
+          <form id="form-ask" class="composer-form">
+            <div class="composer-row">
+              <select id="ask-clue-select" class="input-select" aria-label="Optional clue to present">
+                <option value="">No evidence attached (just ask)</option>
+              </select>
+            </div>
+            <div class="composer-input-row">
+              <input id="ask-input" class="input-text" type="text" placeholder="Ask about their whereabouts, timings, or motives..." autocomplete="off" />
+              <button id="btn-ask-submit" class="btn btn-amber" type="submit">Question</button>
+            </div>
+          </form>
+
+          <form id="form-callout" class="composer-form hidden">
+            <div class="composer-row">
+              <input id="callout-claim" class="input-text" type="text" placeholder="Statement to challenge (defaults to their alibi)..." />
+            </div>
+            <div class="composer-input-row">
+              <select id="callout-clue-select" class="input-select" aria-label="Contradicting clue"></select>
+              <button id="btn-callout-submit" class="btn btn-crimson" type="submit">Expose Contradiction</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Right: Evidence Board -->
+      <aside class="panel board-panel">
+        <div class="board-tabs">
+          <button class="board-tab active" data-board="clues" type="button">Evidence</button>
+          <button class="board-tab" data-board="contradictions" type="button">Lies Caught</button>
+          <button class="board-tab" data-board="timeline" type="button">Timeline</button>
+        </div>
+        <div id="board-clues" class="board-content"></div>
+        <div id="board-contradictions" class="board-content hidden"></div>
+        <div id="board-timeline" class="board-content hidden"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Generate Case Modal -->
+  <div id="modal-generate" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Generate New AI Mystery Case</h3>
+        <button class="modal-close" data-close="modal-generate" type="button">&times;</button>
+      </div>
+      <p class="modal-desc">Gemini will architect a fresh 4-suspect crime scene with physical clues, hidden secrets, and a solvable alibi contradiction.</p>
+      <form id="form-generate" class="modal-form">
+        <label>
+          <span>Mystery Theme</span>
+          <select id="gen-theme" class="input-select">
+            <option value="Classic Noir">Classic Noir</option>
+            <option value="Cyberpunk Tech Heist">Cyberpunk Tech Heist</option>
+            <option value="Campus Buildathon Mystery">Campus Buildathon Mystery</option>
+            <option value="Locked-Room Museum Theft">Locked-Room Museum Theft</option>
+          </select>
+        </label>
+        <label>
+          <span>Crime Scene Setting</span>
+          <input id="gen-setting" class="input-text" type="text" value="Rainy midnight clockwork museum vault" required />
+        </label>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" data-close="modal-generate" type="button">Cancel</button>
+          <button id="btn-generate-submit" class="btn btn-amber" type="submit">Generate Case</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- AI Partner Brief Modal -->
+  <div id="modal-brief" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3>Alibi Partner Brief <span class="mono-tag">PLAN · CITE · UNKNOWNS</span></h3>
+        <button class="modal-close" data-close="modal-brief" type="button">&times;</button>
+      </div>
+      <div id="brief-body" class="brief-body">Loading partner analysis...</div>
+    </div>
+  </div>
+
+  <!-- Final Accusation Modal -->
+  <div id="modal-accuse" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3>Deliver Final Accusation</h3>
+        <button class="modal-close" data-close="modal-accuse" type="button">&times;</button>
+      </div>
+      <form id="form-accuse" class="modal-form">
+        <label>
+          <span>Who Committed the Crime?</span>
+          <select id="accuse-suspect" class="input-select"></select>
+        </label>
+        <label>
+          <span>State the Motive &amp; How They Lied</span>
+          <textarea id="accuse-motive" class="input-textarea" rows="3" placeholder="Explain how their alibi contradicts the evidence..." required></textarea>
+        </label>
+        <div>
+          <span class="field-label">Cite Supporting Clues</span>
+          <div id="accuse-clues-checklist" class="clues-checklist"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" data-close="modal-accuse" type="button">Back to Board</button>
+          <button id="btn-accuse-submit" class="btn btn-crimson" type="submit">Lock In Verdict</button>
+        </div>
+      </form>
+      <div id="verdict-result" class="verdict-result hidden"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
